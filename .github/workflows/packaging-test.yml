@@ -30,6 +30,7 @@ jobs:
         if: always()
         run: |
           du -sh dist/eero-dashboard; file dist/eero-dashboard/eero-dashboard
+          if [ "$RUNNER_OS" = macOS ]; then otool -l dist/eero-dashboard/eero-dashboard | grep -A4 -E "LC_BUILD_VERSION|LC_VERSION_MIN" ; codesign -dv dist/eero-dashboard/eero-dashboard 2>&1 | head -8; fi
           grep -vE "optional|conditional|delayed" build/eero-dashboard/warn-eero-dashboard.txt || true
       - name: Contract from the packaged backend
         run: python desktop/backend/smoke_test.py dist/eero-dashboard/eero-dashboard
