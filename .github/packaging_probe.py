@@ -11,7 +11,7 @@ srv = http.server.HTTPServer(("127.0.0.1", 0), H)
 threading.Thread(target=srv.serve_forever, daemon=True).start()
 
 with tempfile.TemporaryDirectory() as d:
-    env = {**os.environ, "DATA_DIR": d, "EERO_DESKTOP_TOKEN": "t", "APPRISE_URLS": f"json://127.0.0.1:{srv.server_port}/"}
+    env = {**os.environ, "DATA_DIR": d, "EERO_DESKTOP_TOKEN": "t", "APPRISE_URLS": " ".join(f"{k}://127.0.0.1:{srv.server_port}/" for k in ("json", "xml", "form"))}
     log = open(os.path.join(d, "log.txt"), "w+")
     p = subprocess.Popen([*map(os.path.abspath, sys.argv[1:]), "--exit-on-stdin-close"], env=env, text=True,
                          stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=log)
@@ -37,8 +37,8 @@ with tempfile.TemporaryDirectory() as d:
     p.stdin.close(); p.wait(20)
     log.seek(0); text = log.read()
 print("notification result:", res)
-print("received:", got[:1])
+print("received:", len(got), got)
 bad = [l for l in text.splitlines() if "Traceback" in l or "ModuleNotFound" in l or "No module" in l or "not installed" in l]
 print("log problems:", bad); print(text[-6000:])
-assert "<html" in page.lower() and res.get("apprise_sent") is True and got and not bad
+assert "<html" in page.lower() and res.get("apprise_sent") is True and len(got) == 3 and not bad
 print("probe passed")
