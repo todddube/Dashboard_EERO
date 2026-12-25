@@ -4,8 +4,9 @@ Starts ``launcher.py`` the way a shell does and checks, over real HTTP on loopba
 health answers without a token; everything else is refused without it and served with it;
 the port is reused on the next launch; closing stdin stops the process.
 
-Usage: ``python desktop/backend/smoke_test.py`` (needs the app requirements installed).
-Uses a throwaway DATA_DIR, never ``./data``.
+Usage: ``python desktop/backend/smoke_test.py`` (needs the app requirements installed), or
+``python desktop/backend/smoke_test.py dist/eero-dashboard/eero-dashboard`` to check the
+packaged backend (needs only Python). Uses a throwaway DATA_DIR, never ``./data``.
 """
 
 import json
@@ -19,6 +20,7 @@ import urllib.request
 from pathlib import Path
 
 LAUNCHER = Path(__file__).resolve().parent / "launcher.py"
+COMMAND = [str(Path(sys.argv[1]).resolve())] if len(sys.argv) > 1 else [sys.executable, str(LAUNCHER)]
 TOKEN = "smoke-test-token"
 STARTUP_TIMEOUT = 90
 STOP_TIMEOUT = 20
@@ -48,7 +50,7 @@ def launch(data_dir: str) -> tuple[subprocess.Popen, int]:
     """Starts the launcher and returns it with the port it announced."""
     env = {**os.environ, "DATA_DIR": data_dir, "EERO_DESKTOP_TOKEN": TOKEN}
     process = subprocess.Popen(
-        [sys.executable, str(LAUNCHER), "--exit-on-stdin-close"],
+        [*COMMAND, "--exit-on-stdin-close"],
         stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, env=env, text=True,
     )
     deadline = time.time() + STARTUP_TIMEOUT
@@ -108,6 +110,7 @@ def main() -> int:
             check("eero_desktop_token=" in cookie and "HttpOnly" in cookie, "token moved into an HttpOnly cookie")
             cookie_pair = cookie.split(";", 1)[0]
             check(get(f"{base}/", {"Cookie": cookie_pair})[0] == 200, "UI served with the cookie")
+            check(get(f"{base}/static/js/app.js", {"Cookie": cookie_pair})[0] == 200, "static files served")
         finally:
             stop(process)
 

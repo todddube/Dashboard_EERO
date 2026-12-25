@@ -24,9 +24,10 @@ import sys
 import threading
 from pathlib import Path
 
-REPO_ROOT = Path(__file__).resolve().parents[2]
-if str(REPO_ROOT) not in sys.path:
-    sys.path.insert(0, str(REPO_ROOT))
+if not getattr(sys, "frozen", False):  # the packaged backend carries its own copy of ``app``
+    REPO_ROOT = Path(__file__).resolve().parents[2]
+    if str(REPO_ROOT) not in sys.path:
+        sys.path.insert(0, str(REPO_ROOT))
 
 HOST = "127.0.0.1"
 PORT_FILE_NAME = "desktop.json"
