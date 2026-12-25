@@ -9,7 +9,7 @@
 import sys
 from pathlib import Path
 
-from PyInstaller.utils.hooks import collect_submodules
+from PyInstaller.utils.hooks import collect_data_files, collect_submodules
 
 ROOT = Path(SPECPATH).parents[1]
 sys.path.insert(0, str(ROOT))  # collect_submodules() has to be able to import the "app" package
@@ -23,8 +23,10 @@ a = Analysis(
         (str(ROOT / "app/i18n_locales"), "app/i18n_locales"),
         (str(ROOT / "BUILD_NUMBER"), "."),
         (str(ROOT / "changelog.md"), "."),
+        # Apprise finds its plugins by listing its own folders, so the .py files have to be on disk too.
+        *collect_data_files("apprise", include_py_files=True),
     ],
-    hiddenimports=collect_submodules("app"),
+    hiddenimports=collect_submodules("app") + collect_submodules("apprise"),
 )
 pyz = PYZ(a.pure)
 exe = EXE(pyz, a.scripts, [], exclude_binaries=True, name="eero-dashboard", console=True)

@@ -2,6 +2,7 @@
 
 Starts ``launcher.py`` the way a shell does and checks, over real HTTP on loopback:
 health answers without a token; everything else is refused without it and served with it;
+an Apprise notification arrives (its plugins load at run time, easy to lose when packaging);
 the port is reused on the next launch; closing stdin stops the process.
 
 Usage: ``python desktop/backend/smoke_test.py`` (needs the app requirements installed), or
@@ -14,9 +15,11 @@ import os
 import subprocess
 import sys
 import tempfile
+import threading
 import time
 import urllib.error
 import urllib.request
+from http.server import BaseHTTPRequestHandler, HTTPServer
 from pathlib import Path
 
 LAUNCHER = Path(__file__).resolve().parent / "launcher.py"
@@ -36,19 +39,33 @@ class NoRedirect(urllib.request.HTTPRedirectHandler):
 OPENER = urllib.request.build_opener(NoRedirect)
 
 
-def get(url: str, headers: dict | None = None) -> tuple[int, dict, bytes]:
-    """GET returning ``(status, headers, body)`` without raising on HTTP errors."""
-    request = urllib.request.Request(url, headers=headers or {})
+class NotificationReceiver(BaseHTTPRequestHandler):
+    """Local target for the test notification, so nothing leaves the machine."""
+
+    received: list[bytes] = []
+
+    def do_POST(self):
+        self.received.append(self.rfile.read(int(self.headers.get("Content-Length", 0))))
+        self.send_response(200)
+        self.end_headers()
+
+    def log_message(self, *args):
+        pass
+
+
+def get(url: str, headers: dict | None = None, data: bytes | None = None) -> tuple[int, dict, bytes]:
+    """GET (POST with ``data``) returning ``(status, headers, body)`` without raising on HTTP errors."""
+    request = urllib.request.Request(url, headers=headers or {}, data=data)
     try:
-        with OPENER.open(request, timeout=10) as response:
+        with OPENER.open(request, timeout=60 if data else 10) as response:
             return response.status, {k.lower(): v for k, v in response.headers.items()}, response.read()
     except urllib.error.HTTPError as error:
         return error.code, {k.lower(): v for k, v in error.headers.items()}, error.read()
 
 
-def launch(data_dir: str) -> tuple[subprocess.Popen, int]:
+def launch(data_dir: str, apprise_url: str = "") -> tuple[subprocess.Popen, int]:
     """Starts the launcher and returns it with the port it announced."""
-    env = {**os.environ, "DATA_DIR": data_dir, "EERO_DESKTOP_TOKEN": TOKEN}
+    env = {**os.environ, "DATA_DIR": data_dir, "EERO_DESKTOP_TOKEN": TOKEN, "APPRISE_URLS": apprise_url}
     process = subprocess.Popen(
         [*COMMAND, "--exit-on-stdin-close"],
         stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, env=env, text=True,
@@ -93,8 +110,10 @@ def check(condition: bool, message: str) -> None:
 
 
 def main() -> int:
+    receiver = HTTPServer(("127.0.0.1", 0), NotificationReceiver)
+    threading.Thread(target=receiver.serve_forever, daemon=True).start()
     with tempfile.TemporaryDirectory() as data_dir:
-        process, port = launch(data_dir)
+        process, port = launch(data_dir, f"json://127.0.0.1:{receiver.server_port}/")
         base = f"http://127.0.0.1:{port}"
         try:
             status, _, body = get(f"{base}/api/health")
@@ -111,6 +130,13 @@ def main() -> int:
             cookie_pair = cookie.split(";", 1)[0]
             check(get(f"{base}/", {"Cookie": cookie_pair})[0] == 200, "UI served with the cookie")
             check(get(f"{base}/static/js/app.js", {"Cookie": cookie_pair})[0] == 200, "static files served")
+
+            status, _, body = get(
+                f"{base}/api/automations/notifications/test",
+                {"X-Desktop-Token": TOKEN, "Content-Type": "application/json"}, data=b"{}",
+            )
+            sent = status == 200 and json.loads(body).get("apprise_sent") is True
+            check(sent and len(NotificationReceiver.received) == 1, "Apprise notification delivered")
         finally:
             stop(process)
 
