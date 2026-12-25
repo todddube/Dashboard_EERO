@@ -13,6 +13,7 @@ Il formato è basato su [Keep a Changelog](https://keepachangelog.com/it/1.0.0/)
 * **Riavvio automatico del backend e risveglio del Mac (`desktop/macos`):** Se il backend si ferma da solo, l'app lo riavvia (fino a 3 volte, dopo 1, 5 e 15 secondi; un backend rimasto attivo per oltre 60 secondi ottiene un nuovo margine); se continua a fermarsi, apre la finestra con un messaggio e resta «Riavvia backend». Al risveglio del Mac lo stato viene letto subito e poi ogni 5 secondi per 45 secondi.
 * **Lingue, icona dell'app e risorse condivise (`desktop/macos`, `desktop/assets`):** Interfaccia della shell in inglese e italiano (segue la lingua del Mac; il backend riceve `DASHBOARD_LANG`), icona dell'app originale, e generatore unico di icone (`.icns`, `.ico`, PNG per la tray) riutilizzabile dall'app Windows.
 * **Test e CI (`desktop/backend/smoke_test.py`, `.github/workflows/desktop.yml`, `AGENTS.md`):** Smoke test del contratto (avvio, health, token, riuso porta, arresto), test Swift e controllo formato, workflow separato dall'immagine Docker.
+* **Spec PyInstaller funzionante (`desktop/backend/eero-dashboard.spec`):** Il backend si impacchetta in una cartella con Python incluso, una per architettura (arm64 e x86_64), da passare a `make-app.sh`. Lo smoke test accetta anche il backend impacchettato e verifica l'arrivo di una notifica Apprise.
 
 ## [1.8.2 Build 2] - In sviluppo
 ### Timer Rete Ospiti, Pause Temporizzate, Quiet Hours & Cronologia Notifiche (30 Giorni)
