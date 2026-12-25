@@ -13,7 +13,7 @@ threading.Thread(target=srv.serve_forever, daemon=True).start()
 with tempfile.TemporaryDirectory() as d:
     env = {**os.environ, "DATA_DIR": d, "EERO_DESKTOP_TOKEN": "t", "APPRISE_URLS": f"json://127.0.0.1:{srv.server_port}/"}
     log = open(os.path.join(d, "log.txt"), "w+")
-    p = subprocess.Popen([os.path.abspath(sys.argv[1]), "--exit-on-stdin-close"], env=env, text=True,
+    p = subprocess.Popen([*map(os.path.abspath, sys.argv[1:]), "--exit-on-stdin-close"], env=env, text=True,
                          stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=log)
     port = None
     for line in p.stdout:
@@ -28,13 +28,17 @@ with tempfile.TemporaryDirectory() as d:
     for _ in range(90):
         try: call("/api/health"); break
         except Exception: time.sleep(1)
-    page = call("/")
-    res = json.loads(call("/api/automations/notifications/test", b'{"language": "it"}'))
+    page, res = "", {}
+    try:
+        page = call("/")
+        res = json.loads(call("/api/automations/notifications/test", b'{"language": "it"}'))
+    except Exception as e:
+        print("request failed:", repr(e))
     p.stdin.close(); p.wait(20)
     log.seek(0); text = log.read()
 print("notification result:", res)
 print("received:", got[:1])
 bad = [l for l in text.splitlines() if "Traceback" in l or "ModuleNotFound" in l or "No module" in l or "not installed" in l]
-print("log problems:", bad); print(text[-3000:])
-assert "<html" in page.lower() and res["apprise_sent"] is True and got and not bad
+print("log problems:", bad); print(text[-6000:])
+assert "<html" in page.lower() and res.get("apprise_sent") is True and got and not bad
 print("probe passed")

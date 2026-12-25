@@ -23,6 +23,9 @@ jobs:
         run: uname -sm; python -c "import platform; print(platform.platform())"; pip list | grep -iE "pyinstaller|apprise|fastapi|uvicorn"
       - name: Contract from source
         run: python desktop/backend/smoke_test.py
+      - name: Notifications from source, for comparison
+        continue-on-error: true
+        run: python .github/packaging_probe.py "$(which python)" desktop/backend/launcher.py
       - name: Build
         run: pyinstaller --noconfirm desktop/backend/eero-dashboard.spec 2>&1 | tail -60
         shell: bash
@@ -36,8 +39,8 @@ jobs:
         run: python desktop/backend/smoke_test.py dist/eero-dashboard/eero-dashboard
       - name: Notifications, languages and lazy imports in the packaged backend
         run: python .github/packaging_probe.py dist/eero-dashboard/eero-dashboard
-      - name: The same, from a copy inside the Mac app, with no Python or repository in reach
-        if: runner.os == 'macOS'
+      - name: The packaged backend, from a copy inside the Mac app, with no Python or repository in reach
+        if: always() && runner.os == 'macOS'
         run: |
           bash desktop/macos/scripts/make-app.sh "$PWD/dist/eero-dashboard"
           APP="$(ls -d desktop/macos/build/*.app)"
