@@ -238,15 +238,9 @@ final class MenuBarController: NSObject, NSMenuDelegate {
             notifyEntry.state = .off
             return
         }
+        // macOS shows its own permission prompt. If the answer is no, the switch just stays off: no extra alert.
         Task {
-            if await !notifications.enable() {
-                let alert = NSAlert()
-                alert.messageText = localized("Notifications could not be turned on")
-                alert.informativeText = localized(
-                    "Allow notifications for this app in System Settings → Notifications, then try again.")
-                if #available(macOS 14, *) { NSApp.activate() } else { NSApp.activate(ignoringOtherApps: true) }
-                alert.runModal()
-            }
+            _ = await notifications.enable()
             notifyEntry.state = notifications.isEnabled ? .on : .off
         }
     }
