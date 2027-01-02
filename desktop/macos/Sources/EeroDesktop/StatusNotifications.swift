@@ -58,8 +58,13 @@ final class StatusNotifications: NSObject, UNUserNotificationCenterDelegate {
     /// If the user switched notifications off for this app in System Settings, the menu must not keep saying "on".
     func syncWithSystem() async {
         guard isAvailable, isEnabled else { return }
-        let settings = await UNUserNotificationCenter.current().notificationSettings()
-        if settings.authorizationStatus == .denied { NotificationPreference.set(false) }
+        if await Self.authorizationStatus() == .denied { NotificationPreference.set(false) }
+    }
+
+    /// Reads only the status off the main actor: `UNNotificationSettings` is not Sendable in the macOS 15 SDK
+    /// (Xcode 16, used by the Intel CI job, rejects sending it), but the status enum is.
+    private nonisolated static func authorizationStatus() async -> UNAuthorizationStatus {
+        await UNUserNotificationCenter.current().notificationSettings().authorizationStatus
     }
 
     /// Shows a banner for `notice`, in the user's language. Does nothing while the choice is off.
