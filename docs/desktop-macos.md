@@ -12,11 +12,13 @@ shows the web UI in its own window, and puts a status icon in the menu bar.
 
 | Checked | Result |
 |---|---|
-| Automatic tests (backend 322, Mac shell 88) | pass |
+| Automatic tests (backend 318, Mac shell 105) | pass |
 | CI builds for Apple Silicon and Intel, and the backend contract smoke test | pass on the latest commit |
 | Built and installed by hand on an Apple Silicon Mac (Mac mini), real data, two displays, scaling | works; the window opens on the main display (the one with the Dock and the menu bar) |
 | Downloading the `.dmg` from GitHub in a browser, copying it to Applications and allowing it in *Privacy & Security* | works on an Apple Silicon Mac (Mac mini) |
 | Notifications (Send test) and MQTT (connection test) | work on an Apple Silicon Mac (Mac mini) |
+| The menu switch *Notify on Status Changes*: macOS asks once for permission, and that is the only prompt | works on an Apple Silicon Mac (Mac mini); the banner itself has not been seen yet, because the connection has not changed |
+| *Check for Updates…* (desktop page with the GitHub download link, no Docker details) | works on an Apple Silicon Mac (Mac mini) |
 | Restoring a backup over existing data | works on an Apple Silicon Mac (Mac mini) |
 | A real Intel Mac | not tried |
 | Signing and notarization (Apple Developer ID), automatic updates | not done; waiting for the owner's decision |
